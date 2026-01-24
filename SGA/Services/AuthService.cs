@@ -20,19 +20,28 @@ public class AuthService : IAuthService
         _configuration = configuration;
     }
 
-    public async Task<string?> LoginAsync(string dni, string password)
+    public async Task<(string? Token, string? Error)> LoginAsync(string dni, string password)
     {
         var user = await _context.Usuarios
             .FirstOrDefaultAsync(u => u.DNI == dni);
 
-        if (user == null) return null;
+        if (user == null) 
+        {
+             Console.WriteLine($"[Auth] Login Failed: User with DNI '{dni}' not found.");
+             return (null, "Usuario no encontrado.");
+        }
         
-        if (user.Estado != "Activo") return null;
+        if (user.Estado != "Activo") 
+        {
+             Console.WriteLine($"[Auth] Login Failed: User '{user.Nombre}' is not Active (Estado: {user.Estado}).");
+             return (null, "Usuario inactivo.");
+        }
 
         // Verify password
         if (!PasswordHelper.VerifyPassword(password, user.ContrasenaHash))
         {
-            return null;
+            Console.WriteLine($"[Auth] Login Failed: Password mismatch for user '{user.Nombre}'.");
+            return (null, "Contraseña incorrecta.");
         }
 
         // Generate Token
@@ -61,7 +70,7 @@ public class AuthService : IAuthService
         };
 
         var token = tokenHandler.CreateToken(tokenDescriptor);
-        return tokenHandler.WriteToken(token);
+        return (tokenHandler.WriteToken(token), null);
     }
 
     public async Task<Usuario> RegisterAsync(Usuario usuario)

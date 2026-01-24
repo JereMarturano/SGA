@@ -1,11 +1,8 @@
 import axios from 'axios';
 
-
-const envUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080/api';
-// Ensure the base URL ends with /api, handling potential trailing slashes
-const baseURL = envUrl.replace(/\/$/, '').endsWith('/api')
-  ? envUrl
-  : `${envUrl.replace(/\/$/, '')}/api`;
+// In Portable mode, we serve frontend from the same origin as backend.
+// So we can use a relative path '/api' or just let it default to the current origin + /api.
+const baseURL = process.env.NEXT_PUBLIC_API_URL || '/api';
 
 const api = axios.create({
   baseURL: baseURL,

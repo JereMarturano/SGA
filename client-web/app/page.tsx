@@ -352,7 +352,7 @@ export default function Dashboard() {
                 </Link>
 
                 <Link
-                  href={`/stock-vehiculo/${activeTrip.vehiculoId}`}
+                  href={`/stock-vehiculo?id=${activeTrip.vehiculoId}`}
                   className="group bg-slate-800 hover:bg-slate-900 text-white p-8 rounded-3xl font-bold transition-all shadow-lg hover:scale-[1.02] flex flex-col items-center justify-center gap-4 text-center"
                 >
                   <div className="bg-white/20 p-4 rounded-2xl group-hover:rotate-12 transition-transform">

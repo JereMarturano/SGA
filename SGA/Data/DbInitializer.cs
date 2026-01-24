@@ -180,87 +180,59 @@ public static class DbInitializer
         context.SaveChanges();
 
         // Seed Usuarios if missing
-        if (!context.Usuarios.Any())
+        /* LEGACY SEEDING REMOVED TO PREVENT CONFLICTS */
+
+        context.SaveChanges();
+
+        // ---------------------------------------------------------
+        // SIMPLIFIED ADMIN SEEDING
+        // ---------------------------------------------------------
+        var adminDni = "29877040";
+        var adminUser = context.Usuarios.FirstOrDefault(u => u.DNI == adminDni);
+
+        if (adminUser == null)
         {
-            var usuarios = new Usuario[]
+            Console.WriteLine($"[Seeder] Creating new Admin user with DNI {adminDni}...");
+            adminUser = new Usuario
             {
-                new Usuario { Nombre = "Admin", Rol = RolUsuario.Admin, ContrasenaHash = PasswordHelper.HashPassword("admin123") },
-                new Usuario { Nombre = "Chofer 1", Rol = RolUsuario.Chofer, ContrasenaHash = PasswordHelper.HashPassword("chofer1") }
+                Nombre = "Santiago Perez",
+                DNI = adminDni,
+                Rol = RolUsuario.Admin,
+                ContrasenaHash = PasswordHelper.HashPassword("admin123"),
+                Estado = "Activo",
+                FechaIngreso = DateTime.Now
             };
-            context.Usuarios.AddRange(usuarios);
+            context.Usuarios.Add(adminUser);
+        }
+        else
+        {
+            Console.WriteLine($"[Seeder] Updating existing Admin user with DNI {adminDni}...");
+            adminUser.Nombre = "Santiago Perez";
+            adminUser.Rol = RolUsuario.Admin;
+            adminUser.ContrasenaHash = PasswordHelper.HashPassword("admin123");
+            adminUser.Estado = "Activo";
         }
 
-        context.SaveChanges();
-
-        // FIX: Broad Cleanup for "Admin", "Jefe", and "Santiago Perez"
-        // We look for these specific names or any Admin role to be safe, but prioritizing the names the user mentioned.
-        var targetNames = new[] { "Admin", "Jefe", "Santiago Perez" };
-        var usersToConsolidate = context.Usuarios
-            .Where(u => targetNames.Contains(u.Nombre) || u.Rol == RolUsuario.Admin)
+        // Clean up legacy "Admin" or duplicate users if they exist and are NOT the official one
+        var legacyUsers = context.Usuarios
+            .Where(u => (u.Nombre == "Admin" || u.Nombre == "Santiago Perez") && u.DNI != adminDni)
             .ToList();
-
-        // Identify or Create Official Admin "Santiago Perez"
-        var officialAdmin = usersToConsolidate.FirstOrDefault(u => u.Nombre == "Santiago Perez");
-
-        if (officialAdmin == null)
-        {
-            if (usersToConsolidate.Any())
-            {
-                // Promote the first available one to be Santiago
-                officialAdmin = usersToConsolidate.First();
-                officialAdmin.Nombre = "Santiago Perez";
-                officialAdmin.Rol = RolUsuario.Admin; // Ensure he is Admin
-                if (string.IsNullOrEmpty(officialAdmin.DNI)) officialAdmin.DNI = "11111111";
-            }
-            else
-            {
-                // Create brand new
-                officialAdmin = new Usuario 
-                { 
-                    Nombre = "Santiago Perez", 
-                    Rol = RolUsuario.Admin, 
-                    ContrasenaHash = PasswordHelper.HashPassword("admin123"),
-                    DNI = "11111111"
-                };
-                context.Usuarios.Add(officialAdmin);
-            }
-        }
-
-        // Ensure official user has correct Admin credentials (runs for both New and Existing)
-        if (officialAdmin != null)
-        {
-            officialAdmin.Rol = RolUsuario.Admin;
-            officialAdmin.ContrasenaHash = PasswordHelper.HashPassword("admin123");
-            officialAdmin.DNI = "29877040";
-            Console.WriteLine("DEBUG: Admin credentials enforced: DNI='29877040', Pass='admin123'");
-        }
         
-        context.SaveChanges(); // Ensure IDs are set
-
-        // Reassign and Delete duplicates
-        foreach (var user in usersToConsolidate)
+        if (legacyUsers.Any())
         {
-            // Skip the official admin
-            if (user.UsuarioId == officialAdmin.UsuarioId) continue;
-
-            // Only delete if it's one of the duplicates we want to remove (Admin, Jefe, or other Admins)
-            // effective check: is it in the list and NOT the official one? Yes.
-            
-            // Reassign Data using Raw SQL to bypass constraints
-            context.Database.ExecuteSqlRaw("UPDATE Ventas SET UsuarioId = {0} WHERE UsuarioId = {1}", officialAdmin.UsuarioId, user.UsuarioId);
-            context.Database.ExecuteSqlRaw("UPDATE Asistencias SET UsuarioId = {0} WHERE UsuarioId = {1}", officialAdmin.UsuarioId, user.UsuarioId);
-            context.Database.ExecuteSqlRaw("UPDATE Faltas SET UsuarioId = {0} WHERE UsuarioId = {1}", officialAdmin.UsuarioId, user.UsuarioId);
-            context.Database.ExecuteSqlRaw("UPDATE MovimientosStock SET UsuarioId = {0} WHERE UsuarioId = {1}", officialAdmin.UsuarioId, user.UsuarioId);
-            context.Database.ExecuteSqlRaw("UPDATE Compras SET UsuarioId = {0} WHERE UsuarioId = {1}", officialAdmin.UsuarioId, user.UsuarioId);
-            
-            // Update Vehicle assignments if any (ChoferId is usually on Viaje or Vehiculo?)
-            // If Vehiculo has current ChoferId, check if needs update? 
-            // Usually ChoferId is for drivers. "Jefe" might be assigned? Unlikely but safe to check?
-            // Let's stick to the main tables for now.
-            
-            context.Usuarios.Remove(user);
+             Console.WriteLine($"[Seeder] Removing {legacyUsers.Count} legacy/duplicate admin users...");
+             context.Usuarios.RemoveRange(legacyUsers);
         }
-        
-        context.SaveChanges();
+
+        try 
+        {
+            context.SaveChanges();
+            Console.WriteLine("[Seeder] Admin user seeded successfully.");
+        }
+        catch(Exception ex)
+        {
+            Console.WriteLine($"[Seeder] ERROR saving Admin user: {ex.Message}");
+            if (ex.InnerException != null) Console.WriteLine($"[Seeder] Inner: {ex.InnerException.Message}");
+        }
     }
 }

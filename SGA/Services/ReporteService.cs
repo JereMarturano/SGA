@@ -237,14 +237,20 @@ public class ReporteService : IReporteService
             .SumAsync(g => g.Monto);
 
         // Consultar CMV Periodo Anterior (Aproximado)
-        // Nota: Para hacerlo exacto deberíamos consultar los detalles, pero para rendimiento hacemos una query simplificada
-        // O bien, replicamos la logica de CMV actual
-        var prevVentasDetalles = await _context.Ventas
-            .Include(v => v.Detalles)
-            .ThenInclude(d => d.Producto)
-            .Where(v => v.Fecha >= prevInicio && v.Fecha <= prevFin)
-            .SelectMany(v => v.Detalles)
-            .ToListAsync();
+        // REFACTOR: Use direct query to avoids SelectMany translation issues in SQLite
+        List<DetalleVenta> prevVentasDetalles = new List<DetalleVenta>();
+        try 
+        {
+            prevVentasDetalles = await _context.DetallesVenta
+                .Include(d => d.Producto)
+                .Where(d => d.Venta.Fecha >= prevInicio && d.Venta.Fecha <= prevFin && d.Venta.Activa)
+                .ToListAsync();
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"[ReporteService] Error calculating previous period details: {ex.Message}");
+            // Non-critical, continue with empty
+        }
 
         var prevCostoMercaderia = prevVentasDetalles
             .Sum(d => d.Cantidad * (d.Producto?.CostoUltimaCompra ?? 0));

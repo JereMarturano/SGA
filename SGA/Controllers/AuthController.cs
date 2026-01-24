@@ -56,12 +56,12 @@ public class AuthController : ControllerBase
     {
         try 
         {
-            var token = await _authService.LoginAsync(dto.DNI, dto.Password);
-            if (token == null)
+                var result = await _authService.LoginAsync(dto.DNI, dto.Password);
+            if (result.Error != null)
             {
-                return Unauthorized("Credenciales inválidas. Verifique DNI y Contraseña.");
+                return Unauthorized(new { message = result.Error });
             }
-            return Ok(new { token });
+            return Ok(new { token = result.Token });
         }
         catch (Exception ex)
         {
