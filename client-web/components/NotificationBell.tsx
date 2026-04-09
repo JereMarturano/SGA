@@ -1,8 +1,9 @@
 'use client';
 
-import { useState, useEffect, useRef } from 'react';
-import { Bell, X, Check } from 'lucide-react';
+import { useState, useEffect, useRef, useCallback } from 'react';
+import { Bell, Check } from 'lucide-react';
 import api from '@/lib/axios';
+import { useAuth } from '@/context/AuthContext';
 
 interface Notificacion {
   notificacionId: number;
@@ -11,10 +12,6 @@ interface Notificacion {
   leido: boolean;
   tipo: string;
 }
-
-// Simple notification sound (Base64 encoded "ding")
-const NOTIFICATION_SOUND =
-  'data:audio/wav;base64,UklGRl9vT19XQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YU'; // Placeholder, will use a real short beep base64 below
 
 // A short, pleasant "ding" sound
 const PLAY_SOUND = () => {
@@ -33,17 +30,22 @@ export default function NotificationBell() {
   const [unreadCount, setUnreadCount] = useState(0);
   const [lastSeenId, setLastSeenId] = useState<number>(0);
   const dropdownRef = useRef<HTMLDivElement>(null);
+  const { user } = useAuth();
+  const [mounted, setMounted] = useState(false);
   const isFirstLoad = useRef(true);
 
   // Request notification permissions on mount
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setMounted(true);
     if ('Notification' in window && Notification.permission === 'default') {
-      Notification.requestPermission();
+      void Notification.requestPermission();
     }
   }, []);
 
-  const fetchNotifications = async () => {
+  const fetchNotifications = useCallback(async () => {
     try {
+      if (!user) return;
       const response = await api.get<Notificacion[]>('/notificaciones');
       const data = response.data;
 
@@ -81,13 +83,15 @@ export default function NotificationBell() {
     } catch (error) {
       console.error('Error fetching notifications:', error);
     }
-  };
+  }, [lastSeenId, user]);
 
   useEffect(() => {
+    if (!mounted || !isOpen) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     fetchNotifications();
     const interval = setInterval(fetchNotifications, 10000); // Poll every 10 seconds
     return () => clearInterval(interval);
-  }, [lastSeenId]); // Add lastSeenId dependency to ensure logic works correctly
+  }, [mounted, isOpen, fetchNotifications]);
 
   // Close dropdown when clicking outside
   useEffect(() => {

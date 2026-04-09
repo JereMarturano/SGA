@@ -4,7 +4,7 @@ import React, { useEffect, useState } from 'react';
 import Header from '@/components/Header';
 import { useAuth } from '@/context/AuthContext';
 import api from '@/lib/axios';
-import { Database, TrendingUp, Settings, Edit2, Save, X } from 'lucide-react';
+import { Database, TrendingUp, Settings, Save } from 'lucide-react';
 import Modal from '@/components/Modal';
 
 interface Product {
@@ -51,8 +51,7 @@ export default function SilosPage() {
             setError('');
             const res = await api.get('/stock-general/silos');
             setSilos(res.data);
-        } catch (error) {
-            console.error(error);
+        } catch {
             setError('Error cargando silos. Verifique conexión.');
         }
     };
@@ -62,8 +61,8 @@ export default function SilosPage() {
             const res = await api.get('/stock-general/deposito');
             // Filter only Insumos for Silos (1 = Insumo)
             setProducts(res.data.filter((p: Product) => p.tipoProducto === 'Insumo' || p.tipoProducto === 1));
-        } catch (error) {
-            console.error(error);
+        } catch {
+            // Error handled by fetchSilos or ignore
         }
     };
 
@@ -104,7 +103,7 @@ export default function SilosPage() {
             });
             setIsCargaModalOpen(false);
             fetchSilos();
-        } catch (error) {
+        } catch {
             alert('Error en carga');
         }
     };
@@ -122,7 +121,7 @@ export default function SilosPage() {
 
             setIsConfigModalOpen(false);
             fetchSilos();
-        } catch (error) {
+        } catch {
             alert('Error al configurar silo');
         }
     };

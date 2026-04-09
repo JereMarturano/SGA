@@ -1,12 +1,11 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import Header from '@/components/Header';
 import SalesChart from '@/components/SalesChart';
 import {
   PieChart,
   TrendingUp,
-  Calendar,
   ArrowUpRight,
   ArrowDownRight,
   Users,
@@ -18,9 +17,8 @@ import {
   PackageX,
   Truck,
 } from 'lucide-react';
-import { fetchReporteFinanciero, ReporteFinanciero, VentaPorMetodoPago } from '@/lib/api-reportes';
-import { format, subDays, startOfMonth, endOfMonth } from 'date-fns';
-import { es } from 'date-fns/locale';
+import { fetchReporteFinanciero, ReporteFinanciero } from '@/lib/api-reportes';
+import { format, startOfMonth, endOfMonth } from 'date-fns';
 
 export default function EstadisticasPage() {
   const [reporte, setReporte] = useState<ReporteFinanciero | null>(null);
@@ -28,7 +26,7 @@ export default function EstadisticasPage() {
   const [fechaInicio, setFechaInicio] = useState<Date>(startOfMonth(new Date()));
   const [fechaFin, setFechaFin] = useState<Date>(endOfMonth(new Date()));
 
-  const loadData = async () => {
+  const loadData = useCallback(async () => {
     setLoading(true);
     try {
       const data = await fetchReporteFinanciero(fechaInicio, fechaFin);
@@ -38,15 +36,14 @@ export default function EstadisticasPage() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [fechaInicio, fechaFin]);
 
   useEffect(() => {
     loadData();
-  }, [fechaInicio, fechaFin]);
+  }, [fechaInicio, fechaFin, loadData]);
 
-  const handleMonthChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    // Simple implementation for date change
-  };
+  // Removed unused handleMonthChange function
+
 
   const getTopProduct = () => {
     if (!reporte?.ventasPorProducto || reporte.ventasPorProducto.length === 0) return null;

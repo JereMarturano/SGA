@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect, useRef, useCallback } from 'react';
-import { AlertTriangle, Package, DollarSign, AlertCircle, UserX, Info, Check, X } from 'lucide-react';
+import { AlertTriangle, Package, DollarSign, AlertCircle, UserX, Info, Check } from 'lucide-react';
 import api from '@/lib/axios';
 import { useRouter } from 'next/navigation';
 
@@ -32,6 +32,7 @@ export default function OperationalAlerts() {
   }, []);
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     fetchAlerts();
     const interval = setInterval(fetchAlerts, 30000); // Poll every 30 seconds
     return () => clearInterval(interval);

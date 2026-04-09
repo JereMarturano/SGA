@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import Header from '@/components/Header';
 import { Package, Save, ArrowLeft, Calculator, DollarSign } from 'lucide-react';
 import Link from 'next/link';
@@ -80,17 +80,17 @@ export default function InventarioGeneralPage() {
     fetchProductos();
   }, []);
 
-  const calculateTotals = () => {
+  const calculateTotals = useCallback(() => {
     const qty = parseFloat(formData.cantidad) || 0;
     const price = parseFloat(formData.precio) || 0;
     const factor = UNIT_FACTORS[formData.unitType];
-
+ 
     const totalUnitsCount = qty * factor;
     const unitCostValue = totalUnitsCount > 0 ? price / factor : 0;
     const totalCostValue = qty * price;
-
+ 
     return { totalUnits: totalUnitsCount, unitCost: unitCostValue, totalCost: totalCostValue };
-  };
+  }, [formData.cantidad, formData.precio, formData.unitType]);
 
   // Effect to recalculate suggested prices when Cost or Margin changes
   useEffect(() => {
@@ -130,7 +130,7 @@ export default function InventarioGeneralPage() {
       precioMax: maxPrice.toFixed(2)
     }));
 
-  }, [formData.precio, formData.cantidad, formData.unitType, formData.margin, formData.productoId, productos]);
+  }, [formData.precio, formData.cantidad, formData.unitType, formData.margin, formData.productoId, productos, calculateTotals]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -182,7 +182,8 @@ export default function InventarioGeneralPage() {
       router.push('/');
     } catch (error) {
       console.error('Error registering purchase:', error);
-      const msg = (error as any).response?.data?.message || 'Error al registrar la compra';
+      const err = error as { response?: { data?: { message?: string } }; message?: string };
+      const msg = err.response?.data?.message || err.message || 'Error al registrar la compra';
       alert(msg);
     } finally {
       setSubmitting(false);

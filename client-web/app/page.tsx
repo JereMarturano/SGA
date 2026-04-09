@@ -28,7 +28,7 @@ export default function Dashboard() {
   const router = useRouter();
   const [activeTrip, setActiveTrip] = useState<ViajeActivo | null>(null);
   const [checkingTrip, setCheckingTrip] = useState(true);
-  const [misVentas, setMisVentas] = useState<any[]>([]);
+  const [misVentas, setMisVentas] = useState<{ ventaId: number; cliente?: { nombre: string; apellido: string }; fecha: string; total: number }[]>([]);
   const [ventasTotalHoy, setVentasTotalHoy] = useState(0);
 
   // Chofer Stats
@@ -52,7 +52,7 @@ export default function Dashboard() {
   });
 
   const [chartData, setChartData] = useState<VentaPorFecha[]>([]);
-  const [alertas, setAlertas] = useState<any[]>([]);
+  const [alertas, setAlertas] = useState<{ id: number; tipo: string; icono: string; titulo: string; mensaje: string; fecha: string }[]>([]);
 
   // --- CUSTOMIZATION STATE ---
   interface Shortcut {
@@ -166,11 +166,11 @@ export default function Dashboard() {
             const ventasFiltradas = ventasRes.data;
 
             setMisVentas(ventasFiltradas);
-            const total = ventasFiltradas.reduce((acc: number, v: any) => acc + v.total, 0);
+            const total = ventasFiltradas.reduce((acc: number, v: { total: number }) => acc + v.total, 0);
             setVentasTotalHoy(total);
 
             // Calculate Cash Control
-            const control = ventasFiltradas.reduce((acc: any, v: any) => {
+            const control = ventasFiltradas.reduce((acc: { efectivo: number; mp: number; ctaCte: number; total: number }, v: { metodoPago: number | string; total: number }) => {
               if (v.metodoPago === 0 || v.metodoPago === 'Efectivo') acc.efectivo += v.total;
               else if (v.metodoPago === 1 || v.metodoPago === 'MercadoPago') acc.mp += v.total;
               else if (v.metodoPago === 2 || v.metodoPago === 'CuentaCorriente') acc.ctaCte += v.total;
@@ -192,7 +192,7 @@ export default function Dashboard() {
       setCheckingTrip(false);
       fetchAdminStats();
     }
-  }, [user, authLoading]);
+  }, [user, authLoading, router]);
 
   const fetchAdminStats = async () => {
     const fetchStats = async () => {
@@ -219,7 +219,7 @@ export default function Dashboard() {
         // Fetch Stock en Calle to count vehicles
         const stockRes = await api.get('/reportes/stock-calle');
         const stock = stockRes.data;
-        const enRuta = stock.filter((v: any) => v.enRuta).length;
+        const enRuta = stock.filter((v: { enRuta: boolean }) => v.enRuta).length;
 
         setStats({
           ventasDia: financieroHoy.totalVentas,
@@ -369,7 +369,7 @@ export default function Dashboard() {
                   {misVentas.length === 0 ? (
                     <p className="text-slate-400 text-center py-4">Aun no has realizado ventas hoy.</p>
                   ) : (
-                    misVentas.map((venta: any) => (
+                    misVentas.map((venta) => (
                       <div key={venta.ventaId} className="flex justify-between items-center p-3 hover:bg-slate-50 dark:hover:bg-slate-900 rounded-lg border-b border-slate-50 dark:border-slate-800 last:border-0">
                         <div>
                           <p className="font-bold text-slate-700 dark:text-slate-200">{venta.cliente?.nombre} {venta.cliente?.apellido}</p>

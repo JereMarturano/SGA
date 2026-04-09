@@ -6,11 +6,9 @@ import Header from '@/components/Header';
 import api from '@/lib/axios';
 import { CierreCajaDiario } from '@/types/cierre-caja';
 import { useAuth } from '@/context/AuthContext';
-import { useRouter } from 'next/navigation';
 
 export default function CierreCajaPage() {
     const { user, isLoading: authLoading } = useAuth();
-    const router = useRouter();
 
     const [fecha, setFecha] = useState(new Date().toISOString().split('T')[0]);
     const [resumen, setResumen] = useState<CierreCajaDiario | null>(null);
@@ -77,9 +75,9 @@ export default function CierreCajaPage() {
             setSuccess('Caja cerrada correctamente.');
             setYaCerrado(true);
             fetchHistorial();
-        } catch (err) {
-            console.error(err);
-            setError((err as any).response?.data || 'Error al cerrar la caja.');
+        } catch (error) {
+            const err = error as { response?: { data?: string } };
+            setError(err.response?.data || 'Error al cerrar la caja.');
         } finally {
             setClosing(false);
         }

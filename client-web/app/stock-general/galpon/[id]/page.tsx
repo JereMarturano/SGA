@@ -35,8 +35,8 @@ export default function GalponPage() {
       setActiveLote(active);
       const hist = await getLoteHistory(id);
       setHistory(hist);
-    } catch (error) {
-      console.error(error);
+    } catch {
+      // Error handled or logged earlier
     } finally {
       setLoading(false);
     }
@@ -57,8 +57,8 @@ export default function GalponPage() {
       });
       setShowNewBatchModal(false);
       loadData();
-    } catch (error) {
-      alert('Error creating batch: ' + error);
+    } catch (err) {
+      alert('Error creating batch: ' + err);
     }
   };
 
@@ -74,8 +74,8 @@ export default function GalponPage() {
       });
       setShowMortalityModal(false);
       loadData();
-    } catch (error) {
-      alert('Error registering mortality: ' + error);
+    } catch (err) {
+      alert('Error registering mortality: ' + err);
     }
   };
 

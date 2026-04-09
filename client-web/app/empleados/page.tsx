@@ -2,7 +2,7 @@
 
 import Header from '@/components/Header';
 import Modal from '@/components/Modal';
-import { Users, Plus, Edit2, Calendar, TrendingUp, DollarSign, Clock, Trash2 } from 'lucide-react';
+import { Plus, Edit2, Calendar, DollarSign, Clock, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 
 interface Employee {
@@ -29,12 +29,11 @@ export default function EmpleadosPage() {
   const [employees, setEmployees] = useState<Employee[]>([]);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [currentEmployee, setCurrentEmployee] = useState<Employee | null>(null);
-  const [loading, setLoading] = useState(true);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
 
   // History Modal State
   const [historyModalOpen, setHistoryModalOpen] = useState(false);
-  const [salesHistory, setSalesHistory] = useState<any[]>([]);
+  const [salesHistory, setSalesHistory] = useState<{ ventaId: number; cliente: string; fecha: string; total: number; metodoPago: string; productos: { cantidad: number; producto: string; subtotal: number }[] }[]>([]);
   const [selectedEmployeeName, setSelectedEmployeeName] = useState('');
   const [loadingHistory, setLoadingHistory] = useState(false);
 
@@ -48,14 +47,14 @@ export default function EmpleadosPage() {
       // But looking at EmpleadosController, it is mapped to "api/empleados".
       // Let's switch to /empleados to get the new DTOs.
       const response = await api.get('/empleados');
-      const data = response.data.map((u: any) => ({
+      const data = response.data.map((u: { usuarioId: number; nombre: string; role: string; fechaIngreso?: string; ventasDelMes?: number; faltasDelMes?: number; estado?: string; telefono?: string; dni?: string; totalEfectivo?: number; totalMercadoPago?: number; totalCuentaCorriente?: number }) => ({
         id: u.usuarioId,
         name: u.nombre,
         role: u.role, // This is now a string from the DTO
         startDate: u.fechaIngreso ? u.fechaIngreso.split('T')[0] : '2024-01-01',
         monthlySales: u.ventasDelMes || 0,
         absences: u.faltasDelMes || 0,
-        status: u.estado || 'Activo',
+        status: (u.estado || 'Activo') as 'Activo' | 'Vacaciones' | 'Inactivo',
         phone: u.telefono || 'N/A',
         dni: u.dni || '',
         totalEfectivo: u.totalEfectivo || 0,
@@ -65,8 +64,6 @@ export default function EmpleadosPage() {
       setEmployees(data);
     } catch (error) {
       console.error('Error fetching employees:', error);
-    } finally {
-      setLoading(false);
     }
   };
 
@@ -118,9 +115,10 @@ export default function EmpleadosPage() {
         await api.post('/empleados', createData);
         handleCloseModal();
         fetchEmployees();
-      } catch (error: any) {
+      } catch (error) {
         console.error('Error creating employee:', error);
-        alert('Error al crear empleado: ' + (error.response?.data?.message || error.message));
+        const err = error as { response?: { data?: { message?: string } }; message?: string };
+        alert('Error al crear empleado: ' + (err.response?.data?.message || err.message));
       }
     } else {
       // Update logic
@@ -130,27 +128,28 @@ export default function EmpleadosPage() {
         return;
       }
 
-      const updateData: any = {
-        nombre: formData.get('name'),
-        role: formData.get('role'),
-        telefono: formData.get('phone'),
-        fechaIngreso: formData.get('startDate'), // "YYYY-MM-DD"
-        estado: formData.get('status'),
+      const dataToUpdate: { nombre: string; role: string; telefono: string; fechaIngreso: string; estado: string; dni: string; password?: string } = {
+        nombre: formData.get('name') as string,
+        role: formData.get('role') as string,
+        telefono: formData.get('phone') as string,
+        fechaIngreso: formData.get('startDate') as string, // "YYYY-MM-DD"
+        estado: formData.get('status') as string,
         dni: dni,
       };
-
+ 
       const password = formData.get('password') as string;
       if (password && password.trim() !== '') {
-        updateData.password = password;
+        dataToUpdate.password = password;
       }
-
+ 
       try {
-        await api.put(`/empleados/${currentEmployee.id}`, updateData);
+        await api.put(`/empleados/${currentEmployee.id}`, dataToUpdate);
         handleCloseModal();
         fetchEmployees();
-      } catch (error: any) {
+      } catch (error) {
         console.error('Error updating employee:', error);
-        alert('Error al actualizar empleado: ' + (error.response?.data?.message || error.message));
+        const err = error as { response?: { data?: { message?: string } }; message?: string };
+        alert('Error al actualizar empleado: ' + (err.response?.data?.message || err.message));
       }
     }
   };
@@ -530,7 +529,7 @@ export default function EmpleadosPage() {
                   </div>
                 </div>
                 <div className="pl-3 border-l-2 border-slate-200 dark:border-slate-600 space-y-1">
-                  {venta.productos.map((p: any, idx: number) => (
+                  {venta.productos.map((p, idx) => (
                     <div key={idx} className="flex justify-between text-xs">
                       <span className="text-slate-600 dark:text-slate-300">
                         <span className="font-bold">{p.cantidad}</span> x {p.producto}

@@ -1,0 +1,11 @@
+=== COMPROBANTE DE COMPRA ===
+ID Compra: 2
+Fecha: 9/4/2026 17:53:26
+Proveedor: Coronel Olmedo
+Usuario ID: 1
+-----------------------------
+DETALLE:
+Producto ID: 2 | Cant: 480 | Costo U.: $ 3.750,00 | Subtotal: $ 1.800.000,00
+-----------------------------
+TOTAL: $ 1.800.000,00
+=============================

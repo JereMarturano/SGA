@@ -7,7 +7,6 @@ import { useState } from 'react';
 import api from '@/lib/axios';
 import { useEffect } from 'react';
 import { vehicleSchema } from '@/lib/schemas';
-import { vehicleSchema } from '@/lib/schemas';
 
 interface Vehicle {
   id: number;
@@ -42,7 +41,7 @@ export default function VehiculosPage() {
             : '',
           oilType: v.tipoAceite || '',
           nextOilChangeKm: v.kilometrajeProximoCambioAceite || v.kilometraje + 10000,
-          notes: v.notes || '',
+          notes: v.notas || '',
           tireCondition: v.estadoCubiertas as 'Bueno' | 'Regular' | 'Malo' || 'Bueno',
           status: v.estado as 'Activo' | 'Mantenimiento' | 'Inactivo' || 'Activo',
         }))
@@ -141,11 +140,11 @@ export default function VehiculosPage() {
       fetchVehicles();
     } catch (error) {
       console.error('Error saving vehicle:', error);
-      const err = error as any;
-      if (err.response && err.response.data && err.response.data.errors) {
+      const err = error as { response?: { data?: { errors?: Record<string, string[]> } } };
+      if (err.response?.data?.errors) {
         // Handle backend validation errors if any
         const backendErrors: Record<string, string> = {};
-        Object.entries(err.response.data.errors).forEach(([key, val]: [string, any]) => {
+        Object.entries(err.response.data.errors).forEach(([key, val]) => {
           backendErrors[key.toLowerCase()] = val[0];
         });
         // Map backend fields to frontend fields if necessary, or just show alert

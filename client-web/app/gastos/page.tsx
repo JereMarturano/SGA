@@ -65,6 +65,7 @@ export default function GastosPage() {
   const [empleados, setEmpleados] = useState<Usuario[]>([]);
   const [selectedVehiculoId, setSelectedVehiculoId] = useState<number | null>(null);
   const [selectedEmpleadoId, setSelectedEmpleadoId] = useState<number | null>(null);
+  const [loading, setLoading] = useState(true);
 
   // Cargar gastos recientes
   const loadGastos = async () => {
@@ -174,8 +175,14 @@ export default function GastosPage() {
   return (
     <div className="min-h-screen bg-slate-50 dark:bg-slate-900 transition-colors duration-300 pb-20">
       <Header />
-
-      <main className="max-w-md mx-auto px-4 py-6">
+ 
+      {loading ? (
+        <div className="flex flex-col items-center justify-center py-20 animate-pulse">
+           <div className="w-12 h-12 border-4 border-blue-600 border-t-transparent rounded-full animate-spin mb-4"></div>
+           <p className="text-slate-500 font-bold">Cargando interfaz...</p>
+        </div>
+      ) : (
+        <main className="max-w-md mx-auto px-4 py-6">
         {/* Header Section */}
         <div className="mb-8 text-center">
           <h1 className="text-2xl font-black text-slate-800 dark:text-white">Hola, Santiago 👋</h1>
@@ -330,6 +337,7 @@ export default function GastosPage() {
           </div>
         </div>
       </main>
+     )}
     </div>
   );
 }

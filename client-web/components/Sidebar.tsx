@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -12,10 +12,8 @@ import {
     DollarSign,
     Package,
     Star,
-    ChevronRight,
     ChevronLeft,
     Menu,
-    Settings,
     LogOut,
     Warehouse,
     ClipboardList
@@ -39,45 +37,42 @@ export default function Sidebar() {
     const pathname = usePathname();
     const { user, logout } = useAuth();
     const [isOpen, setIsOpen] = useState(true);
-    const [favorites, setFavorites] = useState<string[]>(() => {
-        if (typeof window !== 'undefined') {
-            const saved = localStorage.getItem('sidebarFavorites');
-            try {
-                return saved ? JSON.parse(saved) : [];
-            } catch {
-                return [];
-            }
-        }
-        return [];
-    });
+    const [favorites, setFavorites] = useState<string[]>([]);
 
     // Prevent hydration mismatch
     const [mounted, setMounted] = useState(false);
     useEffect(() => {
         // eslint-disable-next-line react-hooks/set-state-in-effect
         setMounted(true);
+        const saved = localStorage.getItem('sidebarFavorites');
+        if (saved) {
+            try {
+                setFavorites(JSON.parse(saved));
+            } catch {
+                setFavorites([]);
+            }
+        }
     }, []);
+
+    const toggleFavorite = useCallback((href: string) => {
+        setFavorites(prev => {
+            const newFavorites = prev.includes(href) 
+                ? prev.filter(f => f !== href) 
+                : [...prev, href];
+            localStorage.setItem('sidebarFavorites', JSON.stringify(newFavorites));
+            return newFavorites;
+        });
+    }, []);
+
+    const isActive = useCallback((path: string) => {
+        if (path === '/' && pathname !== '/') return false;
+        return pathname.startsWith(path);
+    }, [pathname]);
 
     if (!mounted) return null;
     if (!user || pathname === '/login') return null;
 
     const toggleSidebar = () => setIsOpen(!isOpen);
-
-    const toggleFavorite = (href: string) => {
-        let newFavorites;
-        if (favorites.includes(href)) {
-            newFavorites = favorites.filter(f => f !== href);
-        } else {
-            newFavorites = [...favorites, href];
-        }
-        setFavorites(newFavorites);
-        localStorage.setItem('sidebarFavorites', JSON.stringify(newFavorites));
-    };
-
-    const isActive = (path: string) => {
-        if (path === '/' && pathname !== '/') return false;
-        return pathname.startsWith(path);
-    };
 
     const menuSections: NavSection[] = [
         {
@@ -118,11 +113,9 @@ export default function Sidebar() {
         }
     ];
 
-    // Flatten items for favorites lookup
     const allItems = menuSections.flatMap(s => s.items);
     const favoriteItems = allItems.filter(item => favorites.includes(item.href));
 
-    // Filter sections based on user role
     const startSections = menuSections.map(section => ({
         ...section,
         items: section.items.filter(item => !item.roles || (user && item.roles.includes(user.Rol)))
@@ -164,7 +157,6 @@ export default function Sidebar() {
 
             <div className="flex-1 overflow-y-auto overflow-x-hidden custom-scrollbar py-6 space-y-6">
 
-                {/* FAVORITES SECTION */}
                 {favorites.length > 0 && (
                     <div className="px-3">
                         {isOpen ? (

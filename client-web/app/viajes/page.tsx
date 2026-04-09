@@ -76,7 +76,7 @@ export default function ViajesPage() {
     };
 
     const [closingTrip, setClosingTrip] = useState<Viaje | null>(null);
-    const [reconciliationStock, setReconciliationStock] = useState<any[]>([]);
+    const [reconciliationStock, setReconciliationStock] = useState<{ productoId: number; cantidad: number; isHuevosUnit?: boolean; cantidadReal: number; producto?: { nombre: string; unidadDeMedida: string } }[]>([]);
 
     // When closingTrip changes, fetch stock
     useEffect(() => {
@@ -86,7 +86,7 @@ export default function ViajesPage() {
             try {
                 const res = await api.get(`/inventario/stock-vehiculo/${closingTrip.VehiculoId}`);
                 // Initialize real quantity with theoretical quantity
-                const initializedStock = res.data.map((item: any) => ({
+                const initializedStock = res.data.map((item: { productoId: number; cantidad: number; isHuevosUnit?: boolean; producto?: { nombre: string; unidadDeMedida: string } }) => ({
                     ...item,
                     cantidadReal: item.cantidad // Default to theoretical
                 }));
@@ -112,8 +112,9 @@ export default function ViajesPage() {
             setSelectedVehiculo('');
             setSelectedChofer('');
             fetchData(); // Refresh list
-        } catch (err: any) {
-            alert(err.response?.data || 'Error al iniciar viaje');
+        } catch (err) {
+            const errorMsg = (((err as { response?: { data?: string }; message?: string }).response?.data || (err as { message?: string }).message) as string) || 'Error al iniciar viaje';
+            alert(errorMsg);
         }
     };
 
@@ -140,8 +141,9 @@ export default function ViajesPage() {
             setClosingTrip(null);
             setReconciliationStock([]);
             fetchData();
-        } catch (err: any) {
-            alert(err.response?.data || 'Error al finalizar viaje');
+        } catch (err) {
+            const errorMsg = (((err as { response?: { data?: string }; message?: string }).response?.data || (err as { message?: string }).message) as string) || 'Error al finalizar viaje';
+            alert(errorMsg);
         }
     };
 
@@ -207,7 +209,7 @@ export default function ViajesPage() {
                                             <span>Salida: {new Date(trip.FechaSalida).toLocaleString()}</span>
                                         </div>
                                         {trip.Observaciones && (
-                                            <p className="italic text-slate-500">"{trip.Observaciones}"</p>
+                                            <p className="italic text-slate-500">&quot;{trip.Observaciones}&quot;</p>
                                         )}
                                     </div>
                                 </div>

@@ -39,7 +39,8 @@ export default function RestorationPage() {
             setUsuarioId('');
             setMotivo('');
             setFechaInicio('');
-        } catch (err: any) {
+        } catch (error) {
+            const err = error as { response?: { data?: string } };
             setError(err.response?.data || 'Error al revertir acciones.');
         } finally {
             setIsLoading(false);

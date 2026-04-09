@@ -5,6 +5,7 @@ import { useParams } from 'next/navigation';
 import { ItemInventario } from '@/types/stock';
 import { getInventario, saveItem, deleteItem } from '@/lib/api-stock';
 import { Plus, Trash2, Edit2, Package, Search } from 'lucide-react';
+import { useCallback } from 'react';
 
 export default function InventarioPage() {
   const params = useParams();
@@ -16,11 +17,7 @@ export default function InventarioPage() {
   const [editingItem, setEditingItem] = useState<Partial<ItemInventario>>({});
   const [searchTerm, setSearchTerm] = useState('');
 
-  useEffect(() => {
-    loadData();
-  }, [id]);
-
-  const loadData = async () => {
+  const loadData = useCallback(async () => {
     setLoading(true);
     try {
       const data = await getInventario(id);
@@ -30,7 +27,11 @@ export default function InventarioPage() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [id]);
+ 
+  useEffect(() => {
+    loadData();
+  }, [loadData, id]);
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();

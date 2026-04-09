@@ -1,0 +1,11 @@
+=== COMPROBANTE DE COMPRA ===
+ID Compra: 1
+Fecha: 9/2/2026 23:43:16
+Proveedor: Juarez Celman
+Usuario ID: 1
+-----------------------------
+DETALLE:
+Producto ID: 1 | Cant: 24 | Costo U.: $ 3.750,00 | Subtotal: $ 90.000,00
+-----------------------------
+TOTAL: $ 90.000,00
+=============================

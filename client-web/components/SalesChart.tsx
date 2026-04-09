@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import {
   AreaChart,
   Area,
@@ -18,7 +18,6 @@ import {
   startOfMonth,
   endOfMonth,
   parseISO,
-  subMonths,
 } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { VentaPorFecha } from '@/lib/api-reportes';
@@ -38,24 +37,7 @@ export default function SalesChart({ data }: SalesChartProps) {
   const [chartData, setChartData] = useState<ChartData[]>([]);
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    if (data) {
-      const transformedData = data.map((item) => {
-        const dateObj = parseISO(item.fecha);
-        return {
-          name: format(dateObj, 'dd/MM', { locale: es }),
-          ventas: item.total,
-          fullDate: format(dateObj, 'dd MMM yyyy', { locale: es }),
-        };
-      });
-      setChartData(transformedData);
-      setLoading(false);
-    } else {
-      fetchData(viewMode);
-    }
-  }, [viewMode, data]);
-
-  const fetchData = async (mode: 'week' | 'month') => {
+  const fetchData = useCallback(async (mode: 'week' | 'month') => {
     setLoading(true);
     try {
       const now = new Date();
@@ -78,7 +60,7 @@ export default function SalesChart({ data }: SalesChartProps) {
       const data = response.data;
 
       // Transformar datos para el gráfico
-      const transformedData = data.ventasPorDia.map((item: any) => {
+      const transformedData = (data.ventasPorDia as { fecha: string; total: number }[]).map((item) => {
         const dateObj = parseISO(item.fecha);
         return {
           name: format(dateObj, mode === 'week' ? 'EEE' : 'dd', { locale: es }),
@@ -93,7 +75,24 @@ export default function SalesChart({ data }: SalesChartProps) {
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
+
+  useEffect(() => {
+    if (data) {
+      const transformedData = data.map((item) => {
+        const dateObj = parseISO(item.fecha);
+        return {
+          name: format(dateObj, 'dd/MM', { locale: es }),
+          ventas: item.total,
+          fullDate: format(dateObj, 'dd MMM yyyy', { locale: es }),
+        };
+      });
+      setChartData(transformedData);
+      setLoading(false);
+    } else {
+      fetchData(viewMode);
+    }
+  }, [viewMode, data, fetchData]);
 
   return (
     <div className="h-[350px] w-full">

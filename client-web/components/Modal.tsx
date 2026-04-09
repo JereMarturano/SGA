@@ -16,6 +16,7 @@ export default function Modal({ isOpen, onClose, title, children, footer }: Moda
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setMounted(true);
     if (isOpen) {
       document.body.style.overflow = 'hidden';

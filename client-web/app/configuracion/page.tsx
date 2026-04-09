@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import Header from '@/components/Header';
-import { Settings, Moon, Sun, Bell, Shield, User, Building, Save } from 'lucide-react';
+import { Settings, Moon, Sun, Bell, Building, Save } from 'lucide-react';
 import { useTheme } from 'next-themes';
 import { motion } from 'framer-motion';
 import { useAuth } from '@/context/AuthContext';

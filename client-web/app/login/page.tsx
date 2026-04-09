@@ -16,10 +16,10 @@ export default function LoginPage() {
         e.preventDefault();
         setIsLoading(true);
         setError('');
-
         try {
             await login(dni, password);
-        } catch (err: any) {
+        } catch (error) {
+            const err = error as { response?: { data?: string } };
             setError(err.response?.data || 'Error al iniciar sesión. Verifique sus credenciales.');
         } finally {
             setIsLoading(false);

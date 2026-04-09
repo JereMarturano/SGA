@@ -4,7 +4,7 @@ import React, { useEffect, useState } from 'react';
 import Header from '@/components/Header';
 import { useAuth } from '@/context/AuthContext';
 import api from '@/lib/axios';
-import { Plus, Minus, Skull, Edit, History, X } from 'lucide-react';
+import { Plus, Minus, Skull, History } from 'lucide-react';
 import Modal from '@/components/Modal';
 
 interface Galpon {
@@ -111,7 +111,7 @@ export default function GalponesPage() {
             });
             setIsEventModalOpen(false);
             fetchGalpones();
-        } catch (error) {
+        } catch {
             alert('Error al registrar evento');
         }
     };
@@ -126,7 +126,7 @@ export default function GalponesPage() {
             });
             setIsEditModalOpen(false);
             fetchGalpones();
-        } catch (error) {
+        } catch {
             alert('Error al editar');
         }
     };

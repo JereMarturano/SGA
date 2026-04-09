@@ -11,8 +11,6 @@ import {
   CreditCard,
   AlertCircle,
   History,
-  ArrowDownCircle,
-  ArrowUpCircle,
 } from 'lucide-react';
 import { useState, useEffect, useRef, Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
@@ -197,7 +195,8 @@ function ClientesContent() {
       setIsDebtModalOpen(false);
       fetchClients();
     } catch (error) {
-      alert('Error al registrar la transacción: ' + ((error as any).response?.data || (error as any).message));
+      const err = error as { response?: { data?: string }; message?: string };
+      alert('Error al registrar la transacción: ' + (err.response?.data || err.message));
     }
   };
 
@@ -255,7 +254,8 @@ function ClientesContent() {
       handleCloseModal();
     } catch (error) {
       let errorMessage = 'Error al guardar cliente.';
-      if ((error as any).response?.data?.mensaje) errorMessage = (error as any).response.data.mensaje;
+      const err = error as { response?: { data?: { mensaje?: string } } };
+      if (err.response?.data?.mensaje) errorMessage = err.response.data.mensaje;
       alert(errorMessage);
     }
   };

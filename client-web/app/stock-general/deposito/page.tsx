@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useCallback } from 'react';
 import Header from '@/components/Header';
 import { useAuth } from '@/context/AuthContext';
 import api from '@/lib/axios';
@@ -62,7 +62,7 @@ export default function DepositoPage() {
         costoUltimaCompra: 0
     });
 
-    const fetchProductos = async () => {
+    const fetchProductos = useCallback(async () => {
         try {
             const res = await api.get('/stock-general/deposito');
             const data = res.data;
@@ -75,11 +75,11 @@ export default function DepositoPage() {
             });
             setViewUnits((prev) => ({ ...initialUnits, ...prev }));
         } catch (error) { console.error(error); } finally { setIsLoading(false); }
-    };
+    }, []);
 
     useEffect(() => {
         fetchProductos();
-    }, []);
+    }, [fetchProductos]);
 
     const toggleUnit = (productId: number) => {
         setViewUnits(prev => ({
@@ -123,7 +123,7 @@ export default function DepositoPage() {
             });
             setIsModalOpen(false);
             fetchProductos();
-        } catch (error) {
+        } catch {
             alert('Error registrando movimiento');
         }
     };
@@ -139,7 +139,7 @@ export default function DepositoPage() {
             });
             setIsPriceModalOpen(false);
             fetchProductos();
-        } catch (error) {
+        } catch {
             alert('Error actualizando precio');
         }
     };
@@ -162,7 +162,7 @@ export default function DepositoPage() {
                 costoUltimaCompra: 0
             });
             fetchProductos();
-        } catch (error) {
+        } catch {
             alert('Error creando producto');
         }
     };
@@ -310,7 +310,7 @@ export default function DepositoPage() {
                                 {selectedProd?.esHuevo ? (
                                     <select
                                         value={modalUnit}
-                                        onChange={(e) => setModalUnit(e.target.value as any)}
+                                        onChange={(e) => setModalUnit(e.target.value as 'Maple' | 'Cajon')}
                                         className="w-full p-2 border rounded-lg bg-white dark:bg-gray-700 dark:border-gray-600"
                                     >
                                         <option value="Maple">Maples</option>

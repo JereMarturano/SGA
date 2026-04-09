@@ -106,6 +106,31 @@ interface ActiveTrip {
   acompananteId?: number | null;
 }
 
+interface PdfItem {
+  producto: string;
+  cantidad: number;
+  unidad: string;
+  totalHuevos?: number;
+}
+
+interface PdfOrder {
+  pedidoId: number;
+  cliente: string;
+  direccion: string;
+  items: PdfItem[];
+  totalEstimado?: number;
+}
+
+interface PdfData {
+  fecha: string;
+  chofer: string;
+  vehiculo: string;
+  patente: string;
+  acompanante?: string;
+  pedidos: PdfOrder[];
+  cargaTotal: PdfItem[];
+}
+
 export default function CargaCamionetaPage() {
   const [vehiculos, setVehiculos] = useState<VehiculoUI[]>([]);
   const [productosBase, setProductosBase] = useState<ProductoUI[]>([]);
@@ -128,7 +153,7 @@ export default function CargaCamionetaPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   // PDF Generation State
-  const [pdfData, setPdfData] = useState<unknown>(null);
+  const [pdfData, setPdfData] = useState<PdfData | null>(null);
   const [isSuccessModalOpen, setIsSuccessModalOpen] = useState(false);
 
   // Pedidos State
@@ -267,7 +292,9 @@ export default function CargaCamionetaPage() {
   const handleUpdateItem = (index: number, field: keyof typeof items[0], value: string | number | boolean) => {
     if (items[index].locked) return; // Prevent editing locked items
     const newItems = [...items];
-    (newItems[index] as any)[field] = value;
+    const item = { ...newItems[index] };
+    (item as Record<string, string | number | boolean | undefined>)[field] = value;
+    newItems[index] = item as typeof items[0];
     setItems(newItems);
   };
 
@@ -320,7 +347,8 @@ export default function CargaCamionetaPage() {
           tripStarted = true;
         } catch (tripError) {
           console.error("Error starting trip", tripError);
-          const errorMsg = (tripError as any).response?.data || (tripError as any).message;
+          const err = tripError as { response?: { data?: string }; message?: string };
+          const errorMsg = (err.response?.data || err.message) as string;
           alert(`La carga se guardó, pero NO SE PUDO INICIAR EL VIAJE: ${errorMsg}`);
         }
       } else {
@@ -419,7 +447,8 @@ export default function CargaCamionetaPage() {
       setIsSuccessModalOpen(true);
     } catch (error) {
       console.error('Error al cargar vehículo:', error);
-      const errorMsg = (error as any).response?.data?.message || (error as any).message;
+      const err = error as { response?: { data?: { message?: string } }; message?: string };
+      const errorMsg = (err.response?.data?.message || err.message) as string;
       alert(`Error al cargar vehículo: ${errorMsg}`);
     } finally {
       setIsSubmitting(false);
@@ -456,12 +485,12 @@ export default function CargaCamionetaPage() {
   };
 
   // Validation function
-  const hasInsufficientStock = items.some((item, index) => {
+  const hasInsufficientStock = items.some((item, idx) => {
     const prod = productosBase.find(p => p.id === item.productoId);
     if (!prod) return false;
 
     // Calculamos cuánto se usó de este producto en filas anteriores
-    const stockConsumidoPrevio = getUsedStockUntilIndex(items, item.productoId, index);
+    const stockConsumidoPrevio = getUsedStockUntilIndex(items, item.productoId, idx);
     const stockDisponible = prod.stockActual - stockConsumidoPrevio;
 
     const factor = getNormalizedFactor(item.unidadId, prod.unidadDeMedida);
@@ -515,13 +544,11 @@ export default function CargaCamionetaPage() {
 
           {pdfData && (
             <div className="w-full">
-              {/* @ts-ignore */}
               <PDFDownloadLink
                 document={<RoutePdf data={pdfData} />}
                 fileName={`Hoja_Ruta_${new Date().toISOString().slice(0, 10)}.pdf`}
                 className="w-full bg-slate-900 hover:bg-slate-800 dark:bg-blue-600 dark:hover:bg-blue-500 text-white py-4 rounded-xl font-bold shadow-xl shadow-slate-900/20 flex items-center justify-center gap-2 transition-all hover:scale-[1.02]"
               >
-                {/* @ts-ignore */}
                 {({ loading }: { loading: boolean }) => (
                   <>
                     <Save size={20} />

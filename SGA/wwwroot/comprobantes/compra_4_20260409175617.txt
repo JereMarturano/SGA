@@ -1,0 +1,11 @@
+=== COMPROBANTE DE COMPRA ===
+ID Compra: 4
+Fecha: 9/4/2026 17:56:17
+Proveedor: 
+Usuario ID: 1
+-----------------------------
+DETALLE:
+Producto ID: 3 | Cant: 120 | Costo U.: $ 2.916,66 | Subtotal: $ 349.999,60
+-----------------------------
+TOTAL: $ 349.999,60
+=============================

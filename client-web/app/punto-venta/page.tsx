@@ -2,7 +2,6 @@
 
 import { useState, useEffect, useMemo } from 'react';
 import {
-  ShoppingCart,
   User,
   CreditCard,
   Check,
@@ -123,7 +122,7 @@ export default function PuntoVentaPage() {
         ]);
 
         setClientes(clientesRes.data);
-        const productsMapped = productosRes.data.map((p: any) => ({
+        const productsMapped = productosRes.data.map((p: Producto & { precio?: number }) => ({
           productoId: p.productoId,
           nombre: p.nombre,
           precioBase: p.precio || 0, // Assuming 'precio' from API is now 'precioBase'
@@ -164,7 +163,7 @@ export default function PuntoVentaPage() {
       try {
         const res = await api.get(`/inventario/stock-vehiculo/${selectedVehiculo}`);
         const stockMap = new Map<number, number>();
-        res.data.forEach((item: any) => {
+        res.data.forEach((item: { cantidad: number; productoId: number }) => {
           if (item.cantidad > 0) {
             stockMap.set(item.productoId, item.cantidad);
           }
@@ -185,7 +184,6 @@ export default function PuntoVentaPage() {
     setAddingProduct(prod);
     setAddQuantity(1);
 
-    const isMaple = prod.unidadDeMedida.toLowerCase() === 'maple';
     const initialUnit = prod.esHuevo ? 'MAPLE' : 'UNIDAD';
     setAddUnit(initialUnit);
 
@@ -242,7 +240,7 @@ export default function PuntoVentaPage() {
     // Check if we already have this product in cart to subtract available stock
     const inCart = cart.filter(i => i.productoId === addingProduct.productoId)
       .reduce((acc, i) => {
-        let f = i.factor;
+        const f = i.factor;
         // In cart factor is already normalized relative to product base unit if we stored it correctly?
         // Wait, CartItem factor might need to be store correctly.
         return acc + (i.cantidad * f);

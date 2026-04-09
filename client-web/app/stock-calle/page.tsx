@@ -57,12 +57,6 @@ interface HistorialVentasModalProps {
 
 type UnitType = 'UNIDAD' | 'MAPLE' | 'CAJON';
 
-const UNIT_FACTORS: Record<UnitType, number> = {
-  UNIDAD: 1,
-  MAPLE: 30,
-  CAJON: 360,
-};
-
 interface ResumenCaja {
   totalEsperado: number;
   totalVentas: number;
@@ -193,7 +187,7 @@ const CerrarRepartoModal = ({ vehiculo, onClose, onSuccess }: CerrarRepartoModal
         const items = stockResponse.data.map((item) => {
           // Default to Maple if it's an egg product or tracked in maples, otherwise Unit
           // We'll trust the database 'unidadDeMedida' if available, else guess.
-          const p = item.producto as any; // Cast to access extra props if TS complains or extend interface
+          const p = item.producto as { unidadDeMedida?: string };
           const baseUnit = p.unidadDeMedida || 'UNIDAD';
           const defaultUnitType = (baseUnit.toLowerCase() === 'maple' || baseUnit.toLowerCase() === 'cajon') ? 'MAPLE' : 'UNIDAD' as UnitType;
 
@@ -277,9 +271,10 @@ const CerrarRepartoModal = ({ vehiculo, onClose, onSuccess }: CerrarRepartoModal
       await api.post('/inventario/cerrar-reparto', payload);
       alert('Reparto cerrado correctamente.');
       onSuccess();
-    } catch (error: any) {
+    } catch (error) {
       console.error('Error closing route:', error);
-      alert('Error al cerrar reparto: ' + (error.response?.data?.message || error.message));
+      const err = error as { response?: { data?: { message?: string } }; message?: string };
+      alert('Error al cerrar reparto: ' + (err.response?.data?.message || err.message));
     } finally {
       setLoading(false);
     }

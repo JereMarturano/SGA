@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useCallback } from 'react';
 import Header from '@/components/Header';
 import { useAuth } from '@/context/AuthContext';
 import api from '@/lib/axios';
@@ -15,7 +15,7 @@ interface Silo {
 export default function FabricaPage() {
     const { user } = useAuth();
     const [silos, setSilos] = useState<Silo[]>([]);
-    const [history, setHistory] = useState<any[]>([]);
+    const [history, setHistory] = useState<{ fecha: string; tipo: string; detalle: string; cantidadKg: number; destino: string; usuario: string }[]>([]);
     const [mode, setMode] = useState<'Produccion' | 'Venta'>('Produccion');
 
     // Form State
@@ -26,24 +26,27 @@ export default function FabricaPage() {
     const [totalQuantity, setTotalQuantity] = useState(''); // For Venta (manual) or display in Production
     const [price, setPrice] = useState(''); // For Venta
 
-    const fetchSilos = async () => {
+    const fetchSilos = useCallback(async () => {
         try {
             const res = await api.get('/stock-general/silos');
             setSilos(res.data);
         } catch (error) { console.error(error); }
-    };
+    }, []);
 
-    const fetchHistory = async () => {
+    const fetchHistory = useCallback(async () => {
         try {
             const res = await api.get('/stock-general/fabrica/historial');
             setHistory(res.data);
         } catch (error) { console.error(error); }
-    };
+    }, []);
 
     useEffect(() => {
-        fetchSilos();
-        fetchHistory();
-    }, []);
+        const init = async () => {
+            await fetchSilos();
+            await fetchHistory();
+        };
+        init();
+    }, [fetchSilos, fetchHistory]);
 
     const handleAddIngredient = () => {
         setIngredients([...ingredients, { siloId: '', quantity: '' }]);
@@ -102,9 +105,10 @@ export default function FabricaPage() {
             setDestSilo('');
             fetchSilos(); // refresh stock
             fetchHistory(); // refresh history
-        } catch (error: any) {
+        } catch (error) {
             console.error(error);
-            const msg = error.response?.data?.message || error.message || 'Error al registrar operación';
+            const err = error as { response?: { data?: { message?: string } }; message?: string };
+            const msg = err.response?.data?.message || err.message || 'Error al registrar operación';
             alert(`Error: ${msg}`);
         }
     };

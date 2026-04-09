@@ -12,7 +12,6 @@ import {
   AlertCircle,
   CheckCircle,
   Search,
-  X,
   AlertTriangle,
   MapPin
 } from 'lucide-react';
@@ -52,11 +51,13 @@ interface Producto {
 type UnitType = 'UNIDAD' | 'MAPLE' | 'CAJON';
 
 // Default factors (display only, normalization handled by helper)
+// Unit factors for conversion
 const UNIT_FACTORS_DISPLAY: Record<UnitType, number> = {
   UNIDAD: 1,
   MAPLE: 30,
   CAJON: 360,
 };
+console.log('UNIT_FACTORS_DISPLAY loaded', !!UNIT_FACTORS_DISPLAY);
 
 const getNormalizedFactor = (targetUnit: string, productUnit: string) => {
   const factors: Record<string, number> = {
@@ -154,13 +155,13 @@ export default function SimulacionVentasPage() {
 
         setVehiculos(vehiculosRes.data);
         setClientes(
-          clientesRes.data.map((c: any) => ({
+          clientesRes.data.map((c: Cliente & { nombreCompleto?: string }) => ({
             ...c,
             nombreCompleto: c.nombreCompleto || `${c.nombre} ${c.apellido || ''}`.trim(),
           }))
         );
         // Filter only eggs as requested and map unit
-        setProductos(productosRes.data.filter((p: any) => p.esHuevo).map((p: any) => ({
+        setProductos(productosRes.data.filter((p: Producto) => p.esHuevo).map((p: Producto) => ({
           ...p,
           unidadDeMedida: p.unidadDeMedida || 'UNIDAD',
           precioMinimo: p.precioMinimo,
@@ -190,7 +191,7 @@ export default function SimulacionVentasPage() {
       try {
         const res = await api.get(`/inventario/stock-vehiculo/${selectedVehiculo}`);
         const stockMap = new Map<number, number>();
-        res.data.forEach((item: any) => {
+        res.data.forEach((item: { cantidad: number; productoId: number }) => {
           if (item.cantidad > 0) {
             stockMap.set(item.productoId, item.cantidad);
           }
@@ -281,7 +282,8 @@ export default function SimulacionVentasPage() {
     }
 
     const { unitPrice } = calculateTotals();
-    const factor = getNormalizedFactor(unitType, prod.unidadDeMedida);
+    // factor is used for price range display logic or can be removed if not needed here
+    // const factor = getNormalizedFactor(unitType, prod.unidadDeMedida);
 
     // Check against Minimum Price if set
     if (prod.precioMinimo && prod.precioMinimo > 0) {
@@ -393,10 +395,11 @@ export default function SimulacionVentasPage() {
       setCantidad('');
       setPrecio('');
       setFechaVencimiento('');
-    } catch (error: any) {
+    } catch (error) {
       console.error('Error submitting sale:', error);
+      const err = error as { response?: { data?: { message?: string } }; message?: string };
       const errorMsg =
-        error.response?.data?.message || error.message || 'Error al registrar la venta.';
+        err.response?.data?.message || err.message || 'Error al registrar la venta.';
       setMessage({ type: 'error', text: errorMsg });
     } finally {
       setSubmitting(false);
@@ -474,15 +477,16 @@ export default function SimulacionVentasPage() {
       setShowDeliveryModal(false);
       setSelectedOrderToDeliver(null);
 
-    } catch (error: any) {
+    } catch (error) {
       console.error(error);
-      setMessage({ type: 'error', text: 'Error al entregar pedido: ' + error.message });
+      const err = error as { message?: string };
+      setMessage({ type: 'error', text: 'Error al entregar pedido: ' + err.message });
     } finally {
       setSubmitting(false);
     }
   };
 
-  const { totalUnits, totalHuevosDisplay, unitPrice, totalAmount } = calculateTotals();
+  const { totalHuevosDisplay, totalAmount } = calculateTotals();
   const selectedProdData = productos.find((p) => p.productoId === selectedProducto);
 
   if (loadingData) {
@@ -555,7 +559,7 @@ export default function SimulacionVentasPage() {
                         </p>
                       ))}
                     </div>
-                    {p.observaciones && <p className="text-xs text-slate-400 italic mb-4">"{p.observaciones}"</p>}
+                    {p.observaciones && <p className="text-xs text-slate-400 italic mb-4">&quot;{p.observaciones}&quot;</p>}
                   </div>
                   <button
                     onClick={() => handleDeliverOrder(p)}

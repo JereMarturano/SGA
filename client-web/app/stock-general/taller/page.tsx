@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useCallback } from 'react';
 import Header from '@/components/Header';
 import { useAuth } from '@/context/AuthContext';
 import api from '@/lib/axios';
@@ -17,13 +17,13 @@ export default function TallerPage() {
     const { user } = useAuth();
     const [vehiculos, setVehiculos] = useState<Vehiculo[]>([]);
 
-    useEffect(() => {
-        fetchVehiculos();
+    const fetchVehiculos = useCallback(() => {
+        api.get('/vehiculos').then(res => setVehiculos(res.data)).catch(console.error);
     }, []);
 
-    const fetchVehiculos = () => {
-        api.get('/vehiculos').then(res => setVehiculos(res.data)).catch(console.error);
-    };
+    useEffect(() => {
+        fetchVehiculos();
+    }, [fetchVehiculos]);
 
     const toggleEstado = async (v: Vehiculo) => {
         const nuevoEstado = v.estado === 'En Reparación' ? 'Activo' : 'En Reparación';
@@ -33,6 +33,7 @@ export default function TallerPage() {
             });
             fetchVehiculos();
         } catch (e) {
+            console.error(e);
             alert('Error cambiando estado');
         }
     };

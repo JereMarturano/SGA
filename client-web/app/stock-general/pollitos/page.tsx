@@ -67,8 +67,8 @@ export default function PollitosPage() {
     const fetchGalpones = useCallback(async () => {
         try {
             const res = await api.get('/stock-general/galpones');
-            setPollitosSheds(res.data.filter((g: any) => g.tipo === 'Pollitos'));
-            setProductionSheds(res.data.filter((g: any) => g.tipo === 'Produccion'));
+            setPollitosSheds(res.data.filter((g: Galpon) => g.tipo === 'Pollitos'));
+            setProductionSheds(res.data.filter((g: Galpon) => g.tipo === 'Produccion'));
         } catch (error) { console.error(error); }
     }, []);
 
@@ -144,7 +144,7 @@ export default function PollitosPage() {
             setIsEditOpen(false);
             fetchGalpones();
             alert('Actualizado correctamente');
-        } catch (error) {
+        } catch {
             alert('Error al actualizar');
         }
     };
@@ -160,7 +160,7 @@ export default function PollitosPage() {
             setIsTransferOpen(false);
             fetchGalpones();
             alert('Transferencia exitosa');
-        } catch (error) {
+        } catch {
             alert('Error en transferencia');
         }
     };
@@ -168,7 +168,7 @@ export default function PollitosPage() {
     const submitEvent = async () => {
         if (!selectedOrigin || !eventAmount) return;
 
-        const payload: any = {
+        const payload: Record<string, string | number | boolean | undefined> = {
             GalponId: selectedOrigin.galponId,
             TipoEvento: eventType,
             Cantidad: parseInt(eventAmount),
@@ -189,8 +189,9 @@ export default function PollitosPage() {
             // Refresh stats
             fetchStats(selectedOrigin.galponId);
             fetchGalpones(); // Update global count if death
-        } catch (error: any) {
-            const msg = error.response?.data?.message || 'Error al registrar evento';
+        } catch (error) {
+            const err = error as { response?: { data?: { message?: string } }; message?: string };
+            const msg = err.response?.data?.message || err.message || 'Error al registrar evento';
             alert(msg);
         }
     };

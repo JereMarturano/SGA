@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { ArrowLeft, Package, Cuboid, AlertTriangle } from 'lucide-react';
 import Link from 'next/link';
 import api from '@/lib/axios';
@@ -17,7 +17,7 @@ interface StockItem {
     producto?: {
         nombre: string;
         tipoProducto: number;
-        unidadDeMedida?: string; // [NEW] Added for unit awareness
+        unidadDeMedida?: string;
     };
 }
 
@@ -28,23 +28,22 @@ export default function StockVehiculoPage() {
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');
 
-    useEffect(() => {
-        const fetchStock = async () => {
-            try {
-                const res = await api.get(`/inventario/stock-vehiculo/${vehiculoId}`);
-                setStock(res.data);
-            } catch (err: any) {
-                console.error('Error fetching stock:', err);
-                setError('No se pudo cargar el stock del vehículo.');
-            } finally {
-                setLoading(false);
-            }
-        };
-
-        if (vehiculoId) {
-            fetchStock();
+    const fetchStock = useCallback(async () => {
+        if (!vehiculoId) return;
+        try {
+            const res = await api.get(`/inventario/stock-vehiculo/${vehiculoId}`);
+            setStock(res.data);
+        } catch (err) {
+            console.error('Error fetching stock:', err);
+            setError('No se pudo cargar el stock del vehículo.');
+        } finally {
+            setLoading(false);
         }
     }, [vehiculoId]);
+
+    useEffect(() => {
+        fetchStock();
+    }, [fetchStock]);
 
     if (loading) {
         return (
@@ -61,15 +60,12 @@ export default function StockVehiculoPage() {
 
         stock.forEach(item => {
             const uom = item.producto?.unidadDeMedida?.toLowerCase() || 'unidad';
-            // Assuming default for eggs is Maple if not specified, but safe fallback is Unit.
-            // However, based on previous fix, we know DB returns Maples for eggs.
-            const isMaple = uom === 'maple' || uom === 'cajon';
+            const isMapleItem = uom === 'maple' || uom === 'cajon';
 
-            if (isMaple) {
+            if (isMapleItem) {
                 totalMaples += item.cantidad;
                 totalHuevos += item.cantidad * 30; // 1 Maple = 30 Eggs
             } else {
-                // If tracked in units (eggs)
                 totalMaples += item.cantidad / 30;
                 totalHuevos += item.cantidad;
             }
@@ -133,7 +129,7 @@ export default function StockVehiculoPage() {
 
                         {/* List */}
                         <div className="bg-white dark:bg-slate-800 rounded-3xl shadow-sm border border-slate-100 dark:border-slate-700 overflow-hidden">
-                            {stock.map((item, index) => {
+                            {stock.map((item) => {
                                 const uom = item.producto?.unidadDeMedida?.toLowerCase() || 'unidad';
                                 const isMaple = uom === 'maple' || uom === 'cajon';
 
@@ -142,14 +138,10 @@ export default function StockVehiculoPage() {
                                 let sueltosLabel = '';
 
                                 if (isMaple) {
-                                    // Cantidad is Maples
-                                    // 1 Cajon = 12 Maples
                                     displayCajones = Math.floor(item.cantidad / 12);
                                     displaySueltos = item.cantidad % 12;
                                     sueltosLabel = 'maples';
                                 } else {
-                                    // Cantidad is Units (Huevos)
-                                    // 1 Cajon = 360 Huevos
                                     displayCajones = Math.floor(item.cantidad / 360);
                                     displaySueltos = item.cantidad % 360;
                                     sueltosLabel = 'huevos';
