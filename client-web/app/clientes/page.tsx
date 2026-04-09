@@ -91,7 +91,7 @@ function ClientesContent() {
   const fetchClients = async () => {
     try {
       const response = await api.get('/clientes');
-      const data = response.data.map((c: any) => ({
+      const data = response.data.map((c: { clienteId: number; nombreCompleto?: string; nombre?: string; dni?: string; direccion: string; direccionLocal?: string; telefono?: string; deuda?: number; ventasTotales?: number; ultimaCompra?: string; metodoPagoPreferido?: number; estado?: string; email?: string }) => ({
         id: c.clienteId,
         name: c.nombreCompleto || c.nombre,
         dni: c.dni || '',
@@ -104,7 +104,7 @@ function ClientesContent() {
           ? c.ultimaCompra.split('T')[0]
           : new Date().toISOString().split('T')[0],
         paymentMethod:
-          c.metodoPagoPreferido !== null
+          c.metodoPagoPreferido !== null && c.metodoPagoPreferido !== undefined
             ? ['Efectivo', 'MercadoPago', 'Desconocido', 'Cuenta Corriente'][c.metodoPagoPreferido]
             : 'Efectivo',
         status: c.estado || 'Activo',
@@ -196,8 +196,8 @@ function ClientesContent() {
 
       setIsDebtModalOpen(false);
       fetchClients();
-    } catch (error: any) {
-      alert('Error al registrar la transacción: ' + (error.response?.data || error.message));
+    } catch (error) {
+      alert('Error al registrar la transacción: ' + ((error as any).response?.data || (error as any).message));
     }
   };
 
@@ -253,9 +253,9 @@ function ClientesContent() {
       }
       fetchClients();
       handleCloseModal();
-    } catch (error: any) {
+    } catch (error) {
       let errorMessage = 'Error al guardar cliente.';
-      if (error.response?.data?.mensaje) errorMessage = error.response.data.mensaje;
+      if ((error as any).response?.data?.mensaje) errorMessage = (error as any).response.data.mensaje;
       alert(errorMessage);
     }
   };
@@ -486,7 +486,7 @@ function ClientesContent() {
                   className="w-full p-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 text-slate-900 dark:text-white"
                   readOnly
                 />
-                <p className="text-xs text-slate-400">Use "Gestionar Deuda" para modificar.</p>
+                <p className="text-xs text-slate-400">Use &quot;Gestionar Deuda&quot; para modificar.</p>
               </div>
               <div className="space-y-1">
                 <label className="text-sm font-medium text-slate-700 dark:text-slate-300">
@@ -769,7 +769,7 @@ function ClientesContent() {
                       </div>
                       {payment.observacion && (
                         <p className="mt-2 text-sm text-slate-500 italic">
-                          "{payment.observacion}"
+                          &quot;{payment.observacion}&quot;
                         </p>
                       )}
                     </div>

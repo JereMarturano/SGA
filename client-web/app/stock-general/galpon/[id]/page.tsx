@@ -1,10 +1,10 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useParams, useSearchParams } from 'next/navigation';
-import { LoteAve, EventoMortalidad } from '@/types/stock';
-import { getActiveLote, getLoteHistory, createLote, updateLote, registerMortalidad } from '@/lib/api-stock';
-import { AlertCircle, Plus, History, Activity } from 'lucide-react';
+import { LoteAve } from '@/types/stock';
+import { getActiveLote, getLoteHistory, createLote, registerMortalidad } from '@/lib/api-stock';
+import { Plus, History, Activity } from 'lucide-react';
 
 export default function GalponPage() {
   const params = useParams();
@@ -28,11 +28,7 @@ export default function GalponPage() {
     motivo: '',
   });
 
-  useEffect(() => {
-    loadData();
-  }, [id]);
-
-  const loadData = async () => {
+  const loadData = useCallback(async () => {
     setLoading(true);
     try {
       const active = await getActiveLote(id);
@@ -44,7 +40,11 @@ export default function GalponPage() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [id]);
+
+  useEffect(() => {
+    loadData();
+  }, [loadData]);
 
   const handleCreateLote = async (e: React.FormEvent) => {
     e.preventDefault();

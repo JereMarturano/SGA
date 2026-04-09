@@ -12,11 +12,7 @@ import {
   ShoppingBag,
   MoreHorizontal,
   Plus,
-  Trash2,
-  Calendar,
 } from 'lucide-react';
-import { format } from 'date-fns';
-import { es } from 'date-fns/locale';
 
 // Definición de tipos (alineado con el backend)
 interface Gasto {
@@ -60,8 +56,6 @@ const TIPOS_GASTO = [
 ];
 
 export default function GastosPage() {
-  const [gastos, setGastos] = useState<Gasto[]>([]);
-  const [loading, setLoading] = useState(true);
   const [selectedType, setSelectedType] = useState<number | null>(null);
   const [amount, setAmount] = useState('');
   const [description, setDescription] = useState('');

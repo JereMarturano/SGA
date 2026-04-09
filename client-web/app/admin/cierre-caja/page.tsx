@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { Calendar, DollarSign, Truck, Egg, Save, AlertCircle } from 'lucide-react';
 import Header from '@/components/Header';
 import api from '@/lib/axios';
@@ -29,12 +29,7 @@ export default function CierreCajaPage() {
         }
     }, [user, authLoading]);
 
-    useEffect(() => {
-        fetchResumen();
-        fetchHistorial();
-    }, [fecha]);
-
-    const fetchResumen = async () => {
+    const fetchResumen = useCallback(async () => {
         setLoading(true);
         setError('');
         setYaCerrado(false);
@@ -53,16 +48,21 @@ export default function CierreCajaPage() {
         } finally {
             setLoading(false);
         }
-    };
+    }, [fecha]);
 
-    const fetchHistorial = async () => {
+    const fetchHistorial = useCallback(async () => {
         try {
             const res = await api.get('/cierrecaja/historial');
             setHistorial(res.data);
         } catch (err) {
             console.error(err);
         }
-    };
+    }, []);
+
+    useEffect(() => {
+        fetchResumen();
+        fetchHistorial();
+    }, [fetchResumen, fetchHistorial]);
 
     const handleCerrarCaja = async () => {
         if (!resumen) return;
@@ -77,9 +77,9 @@ export default function CierreCajaPage() {
             setSuccess('Caja cerrada correctamente.');
             setYaCerrado(true);
             fetchHistorial();
-        } catch (err: any) {
+        } catch (err) {
             console.error(err);
-            setError(err.response?.data || 'Error al cerrar la caja.');
+            setError((err as any).response?.data || 'Error al cerrar la caja.');
         } finally {
             setClosing(false);
         }

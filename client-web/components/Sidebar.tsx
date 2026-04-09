@@ -26,7 +26,7 @@ import Image from 'next/image';
 interface NavItem {
     name: string;
     href: string;
-    icon: any;
+    icon: React.ComponentType<{ size?: number; className?: string }>;
     roles?: string[];
 }
 
@@ -39,16 +39,23 @@ export default function Sidebar() {
     const pathname = usePathname();
     const { user, logout } = useAuth();
     const [isOpen, setIsOpen] = useState(true);
-    const [favorites, setFavorites] = useState<string[]>([]);
+    const [favorites, setFavorites] = useState<string[]>(() => {
+        if (typeof window !== 'undefined') {
+            const saved = localStorage.getItem('sidebarFavorites');
+            try {
+                return saved ? JSON.parse(saved) : [];
+            } catch {
+                return [];
+            }
+        }
+        return [];
+    });
 
     // Prevent hydration mismatch
     const [mounted, setMounted] = useState(false);
     useEffect(() => {
+        // eslint-disable-next-line react-hooks/set-state-in-effect
         setMounted(true);
-        const savedFavorites = localStorage.getItem('sidebarFavorites');
-        if (savedFavorites) {
-            setFavorites(JSON.parse(savedFavorites));
-        }
     }, []);
 
     if (!mounted) return null;

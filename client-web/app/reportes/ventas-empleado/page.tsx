@@ -26,7 +26,7 @@ export default function VentasEmpleadoPage() {
     const [fromDate, setFromDate] = useState<string>(format(firstDay, 'yyyy-MM-dd'));
     const [toDate, setToDate] = useState<string>(format(today, 'yyyy-MM-dd'));
 
-    const fetchData = async () => {
+    const fetchData = useCallback(async () => {
         if (!fromDate || !toDate) return;
         setLoading(true);
         try {
@@ -37,11 +37,11 @@ export default function VentasEmpleadoPage() {
         } finally {
             setLoading(false);
         }
-    };
+    }, [fromDate, toDate]);
 
     useEffect(() => {
         fetchData();
-    }, []);
+    }, [fetchData]);
 
     return (
         <div className="min-h-screen bg-slate-50 dark:bg-slate-900 transition-colors duration-300">

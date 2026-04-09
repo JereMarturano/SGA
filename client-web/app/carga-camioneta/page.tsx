@@ -42,12 +42,7 @@ interface Vehiculo {
   enRuta: boolean;
 }
 
-interface Producto {
-  productoId: number;
-  nombre: string;
-  tipoProducto: number;
-  stockActual: number;
-}
+// Interface Producto removed because ProductoUI is used instead
 
 // Interfaces para UI
 interface VehiculoUI {
@@ -133,7 +128,7 @@ export default function CargaCamionetaPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   // PDF Generation State
-  const [pdfData, setPdfData] = useState<any>(null);
+  const [pdfData, setPdfData] = useState<unknown>(null);
   const [isSuccessModalOpen, setIsSuccessModalOpen] = useState(false);
 
   // Pedidos State
@@ -170,7 +165,7 @@ export default function CargaCamionetaPage() {
             enRuta: v.enRuta,
           }));
 
-        const productosMapped = pRes.data.map((p: any) => ({
+        const productosMapped = pRes.data.map((p: { productoId: number; nombre: string; stockActual: number; unidadDeMedida: string }) => ({
           id: p.productoId,
           nombre: p.nombre,
           stockActual: p.stockActual,
@@ -269,12 +264,10 @@ export default function CargaCamionetaPage() {
     }
   };
 
-  const handleUpdateItem = (index: number, field: keyof typeof items[0], value: any) => {
-    const newItems = [...items];
-    // @ts-ignore
+  const handleUpdateItem = (index: number, field: keyof typeof items[0], value: string | number | boolean) => {
     if (items[index].locked) return; // Prevent editing locked items
-    // @ts-ignore
-    newItems[index][field] = value;
+    const newItems = [...items];
+    (newItems[index] as any)[field] = value;
     setItems(newItems);
   };
 
@@ -314,7 +307,6 @@ export default function CargaCamionetaPage() {
       // AUTOMATICALLY START TRIP
       let tripStarted = false;
       let viajeId: number | null = null;
-      let existingViajeId = null;
 
       if (!vehiculo?.enRuta) {
         try {
@@ -326,14 +318,15 @@ export default function CargaCamionetaPage() {
           });
           viajeId = viajeRes.data.viajeId;
           tripStarted = true;
-        } catch (tripError: any) {
+        } catch (tripError) {
           console.error("Error starting trip", tripError);
-          alert(`La carga se guardó, pero NO SE PUDO INICIAR EL VIAJE: ${tripError.response?.data || tripError.message}`);
+          const errorMsg = (tripError as any).response?.data || (tripError as any).message;
+          alert(`La carga se guardó, pero NO SE PUDO INICIAR EL VIAJE: ${errorMsg}`);
         }
       } else {
         // Find existing trip logic if needed, or query API.
         // For now, assuming we can find it via active trip endpoint.
-        const vRes = await api.get(`/viajes/activo-por-usuario/${selectedChofer}`);
+        await api.get(`/viajes/activo-por-usuario/${selectedChofer}`);
         // This endpoint might be by User, or we added 'activo-por-vehiculo'?
         // The backend has `activo-por-usuario`.
         // We'll trust that assigning orders to "Current Trip" is handled or we skip assignment if generic loading.
@@ -359,13 +352,13 @@ export default function CargaCamionetaPage() {
 
       // Recargar productos para actualizar stock
       const pRes = await api.get('/productos');
-      const productosMapped = pRes.data.map((p: any) => ({
+      const productosMappedUpdate = pRes.data.map((p: { productoId: number; nombre: string; stockActual: number; unidadDeMedida: string }) => ({
         id: p.productoId,
         nombre: p.nombre,
         stockActual: p.stockActual,
         unidadDeMedida: p.unidadDeMedida,
       }));
-      setProductosBase(productosMapped);
+      setProductosBase(productosMappedUpdate);
 
       // Resetear form
       setItems([]);
@@ -424,9 +417,10 @@ export default function CargaCamionetaPage() {
       });
 
       setIsSuccessModalOpen(true);
-    } catch (error: any) {
+    } catch (error) {
       console.error('Error al cargar vehículo:', error);
-      alert(`Error al cargar vehículo: ${error.response?.data?.message || error.message}`);
+      const errorMsg = (error as any).response?.data?.message || (error as any).message;
+      alert(`Error al cargar vehículo: ${errorMsg}`);
     } finally {
       setIsSubmitting(false);
     }
@@ -528,7 +522,7 @@ export default function CargaCamionetaPage() {
                 className="w-full bg-slate-900 hover:bg-slate-800 dark:bg-blue-600 dark:hover:bg-blue-500 text-white py-4 rounded-xl font-bold shadow-xl shadow-slate-900/20 flex items-center justify-center gap-2 transition-all hover:scale-[1.02]"
               >
                 {/* @ts-ignore */}
-                {({ loading }: any) => (
+                {({ loading }: { loading: boolean }) => (
                   <>
                     <Save size={20} />
                     {loading ? 'Generando PDF...' : 'Descargar Hoja de Ruta y Remitos'}
@@ -644,18 +638,18 @@ export default function CargaCamionetaPage() {
                     </div>
                   </div>
                   <span className="font-mono font-bold text-slate-600 dark:text-slate-400 text-sm">
-                    {item.totalHuevos} un.
+                    {(item.totalHuevos / 360).toFixed(1).replace(/\.0$/, '')} cajones
                   </span>
                 </div>
               ))}
             </div>
 
             <div className="mt-6 flex justify-between items-center pt-4 border-t border-slate-200 dark:border-slate-700">
-              <span className="font-bold text-slate-800 dark:text-white text-lg">Total Maples</span>
+              <span className="font-bold text-slate-800 dark:text-white text-lg">Total Cajones</span>
               <span className="text-2xl font-black text-blue-600 dark:text-blue-400">
-                {getResumenCarga()
-                  .reduce((acc, i) => acc + i.totalHuevos, 0)
-                  .toLocaleString()}
+                {(getResumenCarga()
+                  .reduce((acc, i) => acc + i.totalHuevos, 0) / 360)
+                  .toLocaleString(undefined, { maximumFractionDigits: 1 })}
               </span>
             </div>
           </div>
@@ -981,7 +975,7 @@ export default function CargaCamionetaPage() {
                 <div className="space-y-4">
                   {items.map((item, index) => {
                     const prod = productosBase.find(p => p.id === item.productoId);
-                    const unidad = unidadesMedida.find(u => u.id === item.unidadId);
+                    // Removed unused 'unidad' constant
 
                     // Calculamos stock usado HASTA este índice para este producto
                     const stockConsumidoPrevio = getUsedStockUntilIndex(items, item.productoId, index);
@@ -1024,8 +1018,8 @@ export default function CargaCamionetaPage() {
                                   <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full whitespace-nowrap ${isInsufficient ? 'bg-red-100 text-red-600' : 'bg-green-100 text-green-600'}`}>
                                     Stock: {
                                       prod.unidadDeMedida.toLowerCase() === 'maple'
-                                        ? prod.stockActual.toLocaleString() + ' Maple'
-                                        : Math.floor(prod.stockActual / 30).toLocaleString() + ' Cajones'
+                                        ? Math.floor(prod.stockActual / 12).toLocaleString() + ' Cajones'
+                                        : Math.floor(prod.stockActual / 360).toLocaleString() + ' Cajones'
                                     }
                                   </span>
                                 )}
@@ -1051,9 +1045,15 @@ export default function CargaCamionetaPage() {
                                     // Calcular stock restante de este producto considerando lo usado en filas anteriores
                                     const used = getUsedStockUntilIndex(items, p.id, index);
                                     const remaining = Math.max(0, p.stockActual - used);
+                                    
+                                    const formatStock = (rem: number, div: number) => {
+                                        const res = rem / div;
+                                        return res % 1 === 0 ? res.toString() : res.toFixed(1);
+                                    };
+                                    
                                     return (
                                       <option key={p.id} value={p.id}>
-                                        {p.nombre} (Stock: {p.unidadDeMedida.toLowerCase() === 'maple' ? remaining.toLocaleString() : Math.floor(remaining / 30).toLocaleString()} {p.unidadDeMedida})
+                                        {p.nombre} (Stock: {p.unidadDeMedida.toLowerCase() === 'maple' ? formatStock(remaining, 12) : formatStock(remaining, 360)} Cajones)
                                       </option>
                                     );
                                   })}
@@ -1120,7 +1120,7 @@ export default function CargaCamionetaPage() {
 
                           {isInsufficient && prod && (
                             <div className="mt-2 text-red-500 text-xs font-bold flex items-center justify-end gap-1 px-1">
-                              <span>Excede stock disponible ({prod.unidadDeMedida.toLowerCase() === 'maple' ? stockDisponibleParaEsteItem.toLocaleString() : Math.floor(stockDisponibleParaEsteItem / 30).toLocaleString()} {prod.unidadDeMedida})</span>
+                              <span>Excede stock disponible ({prod.unidadDeMedida.toLowerCase() === 'maple' ? Math.floor(stockDisponibleParaEsteItem / 12).toLocaleString() : Math.floor(stockDisponibleParaEsteItem / 360).toLocaleString()} Cajones)</span>
                             </div>
                           )}
                         </div>
@@ -1190,10 +1190,10 @@ export default function CargaCamionetaPage() {
                                 </div>
                                 <div className="text-right">
                                   <p className="font-black text-slate-800 dark:text-white">
-                                    {h.totalHuevos.toLocaleString()}
+                                    {(h.totalHuevos / 360).toLocaleString(undefined, { maximumFractionDigits: 1 })}
                                   </p>
                                   <p className="text-xs font-bold text-slate-400 uppercase tracking-wide">
-                                    huevos
+                                    cajones
                                   </p>
                                 </div>
                               </div>

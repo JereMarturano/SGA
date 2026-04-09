@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { Plus, Search, Calendar, User, Package, Trash2, Edit, CheckCircle, Clock, Truck, MoreVertical, X, AlertTriangle } from 'lucide-react';
+import { Plus, Calendar, Package, Trash2, AlertTriangle } from 'lucide-react';
 import api from '@/lib/axios';
 import Modal from '@/components/Modal';
 import { Pedido, EstadoPedido } from '@/types/pedido';
@@ -12,8 +12,8 @@ export default function PedidosPage() {
     const [isModalOpen, setIsModalOpen] = useState(false);
 
     // Form State
-    const [clientes, setClientes] = useState<any[]>([]);
-    const [productos, setProductos] = useState<any[]>([]);
+    const [clientes, setClientes] = useState<{ clienteId: number; nombreCompleto?: string; nombre?: string }[]>([]);
+    const [productos, setProductos] = useState<{ productoId: number; nombre: string; unidadDeMedida: string; precioSugerido?: number; precioMinimo?: number }[]>([]);
 
     const [formData, setFormData] = useState({
         clienteId: '',
@@ -82,7 +82,7 @@ export default function PedidosPage() {
                 // Get the factor for the SELECTED unit (how we are selling it)
                 const targetUnitFactor = factors[newItem.unidad.toLowerCase()] || 1;
 
-                let basePrice = prod.precioSugerido || prod.precioMinimo || 0;
+                const basePrice = prod.precioSugerido || prod.precioMinimo || 0;
 
                 // Calculate Price Per Unit first, then multiply by Target Factor
                 const pricePerUnit = basePrice / productUnitFactor;

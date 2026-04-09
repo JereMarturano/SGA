@@ -88,9 +88,9 @@ export default function MermasPage() {
 
       setIsModalOpen(false);
       fetchData(); // Refresh list
-    } catch (err: any) {
+    } catch (err) {
       console.error(err);
-      setError(err.response?.data?.message || 'Error al registrar la merma');
+      setError((err as any).response?.data?.message || 'Error al registrar la merma');
     } finally {
       setSubmitLoading(false);
     }

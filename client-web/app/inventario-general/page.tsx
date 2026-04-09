@@ -22,21 +22,28 @@ const UNIT_FACTORS: Record<UnitType, number> = {
   CAJON: 360, // 12 Maples * 30 Eggs
 };
 
-const getNormalizedFactor = (targetUnit: string, productUnit: string) => {
+const getNormalizedFactor = (targetUnitId: string, productUnit: string) => {
   const factors: Record<string, number> = {
     'unidad': 1,
+    'unidades': 1,
     'maple': 30,
+    'maples': 30,
     'cajon': 360,
+    'cajones': 360,
+    'medio_cajon': 180,
+    'decima': 10,
+    'docena': 12,
+    'docenas': 12
   };
-  const target = factors[targetUnit.toLowerCase()] || 1;
-  const base = factors[productUnit.toLowerCase()] || 1;
+  const target = factors[(targetUnitId || '').toString().trim().toLowerCase()] || 1;
+  const base = factors[(productUnit || '').toString().trim().toLowerCase()] || 1;
   return target / base;
 };
 
 export default function InventarioGeneralPage() {
   const router = useRouter();
   const [productos, setProductos] = useState<Producto[]>([]);
-  const [loading, setLoading] = useState(true);
+  // Remove unused loading state
   const [submitting, setSubmitting] = useState(false);
 
   const [formData, setFormData] = useState({
@@ -57,7 +64,7 @@ export default function InventarioGeneralPage() {
       try {
         const response = await api.get('/productos');
         // Ensure mapping includes new field
-        const mapped = response.data.map((p: any) => ({
+        const mapped = response.data.map((p: Producto) => ({
           productoId: p.productoId,
           nombre: p.nombre,
           stockActual: p.stockActual,
@@ -67,7 +74,7 @@ export default function InventarioGeneralPage() {
       } catch (error) {
         console.error('Error fetching products:', error);
       } finally {
-        setLoading(false);
+        // Removed unused loading state setter
       }
     };
     fetchProductos();
@@ -75,14 +82,14 @@ export default function InventarioGeneralPage() {
 
   const calculateTotals = () => {
     const qty = parseFloat(formData.cantidad) || 0;
-    const price = parseFloat(formData.precio) || 0; // This is unit price of the selected UnitType (e.g. Price per Cajon)
+    const price = parseFloat(formData.precio) || 0;
     const factor = UNIT_FACTORS[formData.unitType];
 
-    const totalUnits = qty * factor; // Total Eggs
-    const unitCost = totalUnits > 0 ? price / factor : 0; // Cost per Egg
-    const totalCost = qty * price;
+    const totalUnitsCount = qty * factor;
+    const unitCostValue = totalUnitsCount > 0 ? price / factor : 0;
+    const totalCostValue = qty * price;
 
-    return { totalUnits, unitCost, totalCost };
+    return { totalUnits: totalUnitsCount, unitCost: unitCostValue, totalCost: totalCostValue };
   };
 
   // Effect to recalculate suggested prices when Cost or Margin changes
@@ -123,13 +130,13 @@ export default function InventarioGeneralPage() {
       precioMax: maxPrice.toFixed(2)
     }));
 
-  }, [formData.precio, formData.cantidad, formData.unitType, formData.margin, formData.productoId]);
+  }, [formData.precio, formData.cantidad, formData.unitType, formData.margin, formData.productoId, productos]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setSubmitting(true);
 
-    const { totalUnits, totalCost } = calculateTotals();
+    const { totalCost } = calculateTotals();
     const selectedProd = productos.find(p => p.productoId.toString() === formData.productoId);
 
     try {
@@ -141,9 +148,17 @@ export default function InventarioGeneralPage() {
       const factorToBase = getNormalizedFactor(formData.unitType, selectedProd.unidadDeMedida);
 
       const qtyEntered = parseFloat(formData.cantidad);
-      const qtyNormalized = qtyEntered * factorToBase; // 1 * 12 = 12 Maples.
+      let qtyNormalized = qtyEntered * factorToBase; // 1 * 12 = 12 Maples.
+      
+      // Safety check just in case JS weirdness
+      if (isNaN(qtyNormalized) || qtyNormalized <= 0) {
+        qtyNormalized = qtyEntered; // Fallback
+      }
 
-      const costPerBaseUnit = totalCost / qtyNormalized; // 36000 / 12 = 3000 per Maple.
+      let costPerBaseUnit = totalCost / qtyNormalized; // 36000 / 12 = 3000 per Maple.
+      if (isNaN(costPerBaseUnit) || !isFinite(costPerBaseUnit)) {
+         costPerBaseUnit = 0;
+      }
 
       const payload = {
         usuarioId: 1,
@@ -163,10 +178,11 @@ export default function InventarioGeneralPage() {
 
       await api.post('/inventario/compra', payload);
       alert('Compra registrada exitosamente');
+      router.refresh();
       router.push('/');
-    } catch (error: any) {
+    } catch (error) {
       console.error('Error registering purchase:', error);
-      const msg = error.response?.data?.message || 'Error al registrar la compra';
+      const msg = (error as any).response?.data?.message || 'Error al registrar la compra';
       alert(msg);
     } finally {
       setSubmitting(false);

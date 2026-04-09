@@ -7,7 +7,7 @@ import { useState } from 'react';
 import api from '@/lib/axios';
 import { useEffect } from 'react';
 import { vehicleSchema } from '@/lib/schemas';
-import { z } from 'zod';
+import { vehicleSchema } from '@/lib/schemas';
 
 interface Vehicle {
   id: number;
@@ -24,7 +24,6 @@ interface Vehicle {
 
 export default function VehiculosPage() {
   const [vehicles, setVehicles] = useState<Vehicle[]>([]);
-  const [loading, setLoading] = useState(true);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [currentVehicle, setCurrentVehicle] = useState<Vehicle | null>(null);
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -33,7 +32,7 @@ export default function VehiculosPage() {
     try {
       const response = await api.get('/vehiculos');
       const data = response.data
-        .map((v: any) => ({
+        .map((v: { vehiculoId: number; marca: string; modelo: string; patente: string; kilometraje: number; ultimoCambioAceite?: string; tipoAceite?: string; kilometrajeProximoCambioAceite?: number; notas?: string; estadoCubiertas?: string; estado?: string }) => ({
           id: v.vehiculoId,
           name: `${v.marca} ${v.modelo}`,
           plate: v.patente,
@@ -43,16 +42,16 @@ export default function VehiculosPage() {
             : '',
           oilType: v.tipoAceite || '',
           nextOilChangeKm: v.kilometrajeProximoCambioAceite || v.kilometraje + 10000,
-          notes: v.notas || '',
-          tireCondition: v.estadoCubiertas || 'Bueno',
-          status: v.estado || 'Activo',
+          notes: v.notes || '',
+          tireCondition: v.estadoCubiertas as 'Bueno' | 'Regular' | 'Malo' || 'Bueno',
+          status: v.estado as 'Activo' | 'Mantenimiento' | 'Inactivo' || 'Activo',
         }))
         .filter((v: Vehicle) => !v.name.includes('SGA Punto de Venta'));
       setVehicles(data);
     } catch (error) {
       console.error('Error fetching vehicles:', error);
     } finally {
-      setLoading(false);
+      // Unused loading setter removed
     }
   };
 
@@ -140,12 +139,13 @@ export default function VehiculosPage() {
       }
       handleCloseModal();
       fetchVehicles();
-    } catch (error: any) {
+    } catch (error) {
       console.error('Error saving vehicle:', error);
-      if (error.response && error.response.data && error.response.data.errors) {
+      const err = error as any;
+      if (err.response && err.response.data && err.response.data.errors) {
         // Handle backend validation errors if any
         const backendErrors: Record<string, string> = {};
-        Object.entries(error.response.data.errors).forEach(([key, val]: [string, any]) => {
+        Object.entries(err.response.data.errors).forEach(([key, val]: [string, any]) => {
           backendErrors[key.toLowerCase()] = val[0];
         });
         // Map backend fields to frontend fields if necessary, or just show alert
@@ -262,7 +262,7 @@ export default function VehiculosPage() {
                       <span className="text-xs font-bold uppercase">Notas</span>
                     </div>
                     <p className="text-xs text-yellow-800 dark:text-yellow-400 italic">
-                      "{vehicle.notes}"
+                      &quot;{vehicle.notes}&quot;
                     </p>
                   </div>
                 )}

@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import { AlertTriangle, Package, DollarSign, AlertCircle, UserX, Info, Check, X } from 'lucide-react';
 import api from '@/lib/axios';
 import { useRouter } from 'next/navigation';
@@ -22,20 +22,20 @@ export default function OperationalAlerts() {
   const dropdownRef = useRef<HTMLDivElement>(null);
   const router = useRouter();
 
-  const fetchAlerts = async () => {
+  const fetchAlerts = useCallback(async () => {
     try {
       const response = await api.get<Alerta[]>('/alertas');
       setAlerts(response.data);
     } catch (error) {
       console.error('Error fetching alerts:', error);
     }
-  };
+  }, []);
 
   useEffect(() => {
     fetchAlerts();
     const interval = setInterval(fetchAlerts, 30000); // Poll every 30 seconds
     return () => clearInterval(interval);
-  }, []);
+  }, [fetchAlerts]);
 
   const markAsRead = async (e: React.MouseEvent, alert: Alerta) => {
     e.stopPropagation();
